@@ -1,0 +1,14 @@
+# Azure SDK
+azure-identity>=1.17.0
+azure-mgmt-costmanagement>=4.0.0
+
+# Database
+psycopg2-binary>=2.9.9
+
+# Utilities
+python-dotenv>=1.0.1
+pandas>=2.2.0
+schedule>=1.2.2
+
+# Logging
+structlog>=24.4.0

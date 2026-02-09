@@ -1,0 +1,16 @@
+# Grafana dashboard provisioning.
+# Place this file at: /etc/grafana/provisioning/dashboards/finops.yaml
+
+apiVersion: 1
+
+providers:
+  - name: "FinOps Dashboards"
+    orgId: 1
+    folder: "FinOps"
+    type: file
+    disableDeletion: false
+    editable: true
+    updateIntervalSeconds: 30
+    options:
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: false

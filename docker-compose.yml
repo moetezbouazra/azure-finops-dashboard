@@ -1,0 +1,49 @@
+version: "3.8"
+
+services:
+  # ── PostgreSQL ──────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: finops-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: finops
+      POSTGRES_USER: finops_user
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-changeme}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U finops_user -d finops"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Grafana ─────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:11.4.0
+    container_name: finops-grafana
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      PG_HOST: postgres
+      PG_PORT: 5432
+      PG_DATABASE: finops
+      PG_USER: finops_user
+      PG_PASSWORD: ${PG_PASSWORD:-changeme}
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-storage:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - ./grafana/dashboard.json:/var/lib/grafana/dashboards/azure-finops.json
+
+volumes:
+  pgdata:
+  grafana-storage:

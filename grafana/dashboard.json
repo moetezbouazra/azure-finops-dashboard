@@ -1,0 +1,176 @@
+{
+  "annotations": {
+    "list": []
+  },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "title": "💰 MTD Total Spend",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "rawSql": "SELECT SUM(cost) AS \"Total MTD Spend\"\nFROM cost_by_service\nWHERE usage_date >= date_trunc('month', CURRENT_DATE)\n  AND usage_date <= CURRENT_DATE;",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "yellow", "value": 5000 },
+              { "color": "red", "value": 10000 }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "title": "📅 Today's Spend",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 6, "y": 0 },
+      "targets": [
+        {
+          "rawSql": "SELECT SUM(cost) AS \"Today's Spend\"\nFROM cost_by_service\nWHERE usage_date = CURRENT_DATE;",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "currencyUSD" }
+      }
+    },
+    {
+      "title": "📈 Day-over-Day Change",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "rawSql": "WITH daily AS (\n  SELECT usage_date, SUM(cost) AS total\n  FROM cost_by_service\n  WHERE usage_date >= CURRENT_DATE - INTERVAL '2 days'\n  GROUP BY usage_date\n  ORDER BY usage_date DESC\n  LIMIT 2\n)\nSELECT \n  ROUND(\n    ((SELECT total FROM daily LIMIT 1) - \n     (SELECT total FROM daily OFFSET 1 LIMIT 1)) /\n    NULLIF((SELECT total FROM daily OFFSET 1 LIMIT 1), 0) * 100,\n    1\n  ) AS \"DoD Change %\";",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "percent" }
+      }
+    },
+    {
+      "title": "🔄 Last Pipeline Run",
+      "type": "stat",
+      "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
+      "targets": [
+        {
+          "rawSql": "SELECT finished_at AS \"Last Run\",\n       status AS \"Status\",\n       duration_sec || 's' AS \"Duration\"\nFROM pipeline_runs\nORDER BY id DESC\nLIMIT 1;",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "title": "📊 Daily Spend Trend",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 4 },
+      "targets": [
+        {
+          "rawSql": "SELECT\n  usage_date AS time,\n  SUM(cost)  AS \"Daily Cost\"\nFROM cost_by_service\nWHERE usage_date >= CURRENT_DATE - INTERVAL '30 days'\nGROUP BY usage_date\nORDER BY usage_date;",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "custom": {
+            "fillOpacity": 15,
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "auto"
+          }
+        }
+      }
+    },
+    {
+      "title": "🏷️ Cost by Service (Top 10)",
+      "type": "barchart",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 12 },
+      "targets": [
+        {
+          "rawSql": "SELECT\n  service_name AS \"Service\",\n  SUM(cost)    AS \"Total Cost\"\nFROM cost_by_service\nWHERE usage_date >= CURRENT_DATE - INTERVAL '30 days'\nGROUP BY service_name\nORDER BY \"Total Cost\" DESC\nLIMIT 10;",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "currencyUSD" }
+      }
+    },
+    {
+      "title": "🗂️ Cost by Resource Group",
+      "type": "piechart",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 12 },
+      "targets": [
+        {
+          "rawSql": "SELECT\n  resource_group  AS \"Resource Group\",\n  SUM(cost)       AS \"Total Cost\"\nFROM cost_by_resource_group\nWHERE usage_date >= CURRENT_DATE - INTERVAL '30 days'\nGROUP BY resource_group\nORDER BY \"Total Cost\" DESC\nLIMIT 10;",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "currencyUSD" }
+      }
+    },
+    {
+      "title": "👥 Cost by Team (Tag)",
+      "type": "barchart",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 20 },
+      "targets": [
+        {
+          "rawSql": "SELECT\n  tag_value  AS \"Team\",\n  SUM(cost)  AS \"Total Cost\"\nFROM cost_by_tag\nWHERE tag_name = 'team'\n  AND usage_date >= CURRENT_DATE - INTERVAL '30 days'\nGROUP BY tag_value\nORDER BY \"Total Cost\" DESC;",
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "currencyUSD" }
+      }
+    },
+    {
+      "title": "📈 Day-over-Day Cost by Service",
+      "type": "table",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 20 },
+      "targets": [
+        {
+          "rawSql": "WITH today AS (\n  SELECT service_name, SUM(cost) AS cost_today\n  FROM cost_by_service\n  WHERE usage_date = CURRENT_DATE\n  GROUP BY service_name\n),\nyesterday AS (\n  SELECT service_name, SUM(cost) AS cost_yesterday\n  FROM cost_by_service\n  WHERE usage_date = CURRENT_DATE - 1\n  GROUP BY service_name\n)\nSELECT\n  COALESCE(t.service_name, y.service_name) AS \"Service\",\n  ROUND(COALESCE(y.cost_yesterday, 0)::numeric, 2) AS \"Yesterday\",\n  ROUND(COALESCE(t.cost_today, 0)::numeric, 2)     AS \"Today\",\n  ROUND(\n    (COALESCE(t.cost_today, 0) - COALESCE(y.cost_yesterday, 0))::numeric, 2\n  ) AS \"Change ($)\",\n  CASE\n    WHEN COALESCE(y.cost_yesterday, 0) = 0 THEN NULL\n    ELSE ROUND(\n      ((t.cost_today - y.cost_yesterday) / y.cost_yesterday * 100)::numeric, 1\n    )\n  END AS \"Change (%)\"\nFROM today t\nFULL OUTER JOIN yesterday y ON t.service_name = y.service_name\nORDER BY COALESCE(t.cost_today, 0) DESC\nLIMIT 15;",
+          "format": "table"
+        }
+      ]
+    },
+    {
+      "title": "📊 Daily Spend by Top 5 Services",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 28 },
+      "targets": [
+        {
+          "rawSql": "WITH top_services AS (\n  SELECT service_name\n  FROM cost_by_service\n  WHERE usage_date >= CURRENT_DATE - INTERVAL '30 days'\n  GROUP BY service_name\n  ORDER BY SUM(cost) DESC\n  LIMIT 5\n)\nSELECT\n  c.usage_date  AS time,\n  c.service_name AS metric,\n  c.cost         AS value\nFROM cost_by_service c\nJOIN top_services t ON c.service_name = t.service_name\nWHERE c.usage_date >= CURRENT_DATE - INTERVAL '30 days'\nORDER BY c.usage_date, c.service_name;",
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "custom": { "fillOpacity": 10, "lineWidth": 2 }
+        }
+      }
+    }
+  ],
+  "refresh": "1h",
+  "schemaVersion": 39,
+  "tags": ["finops", "azure", "costs"],
+  "templating": { "list": [] },
+  "time": { "from": "now-30d", "to": "now" },
+  "timepicker": {},
+  "timezone": "utc",
+  "title": "Azure FinOps Dashboard",
+  "uid": "azure-finops-main"
+}

@@ -1,0 +1,24 @@
+# Grafana data source provisioning for PostgreSQL.
+# Place this file at: /etc/grafana/provisioning/datasources/finops.yaml
+# Or mount it via Docker volume.
+
+apiVersion: 1
+
+datasources:
+  - name: FinOps-PostgreSQL
+    type: postgres
+    access: proxy
+    url: ${PG_HOST}:${PG_PORT}
+    database: ${PG_DATABASE}
+    user: ${PG_USER}
+    secureJsonData:
+      password: ${PG_PASSWORD}
+    jsonData:
+      sslmode: disable       # Change to 'require' in production
+      maxOpenConns: 10
+      maxIdleConns: 5
+      connMaxLifetime: 14400  # 4 hours
+      postgresVersion: 1500   # PostgreSQL 15
+      timescaledb: false
+    isDefault: true
+    editable: true
